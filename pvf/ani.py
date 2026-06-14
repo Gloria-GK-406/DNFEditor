@@ -7,6 +7,7 @@
   u16 globalParamCount
   globalParamCount × [u16 type + payload]        # LOOP(0)/SHADOW(1)=int8，其余=int16
   framesCount × Frame
+  (可选) 1~3 个零字节，将文件补齐到 4 字节边界(AST 记为 tailPad)
 Frame:
   u16 boxCount
   boxCount × [u16 type(14=damage/15=attack) + 6×i32]
@@ -110,10 +111,14 @@ def parse_ani(content: bytes):
                 props.append((t, _read_prop_payload(r, t)))
             frames.append({"boxes": boxes, "imgId": img_id, "imgParam": img_param,
                            "x": x, "y": y, "props": props})
-        if r.p != len(content):
-            return None
-        return {"framesCount": frames_count, "resources": resources,
-                "gparams": gp, "frames": frames}
+        rest = content[r.p:]
+        if rest and (len(rest) > 3 or any(rest)):
+            return None              # 仅容忍 1~3 个补齐到 4 字节边界的零字节
+        ast = {"framesCount": frames_count, "resources": resources,
+               "gparams": gp, "frames": frames}
+        if rest:
+            ast["tailPad"] = len(rest)
+        return ast
     except (struct.error, IndexError):
         return None
 
@@ -139,6 +144,7 @@ def serialize_ani(ast) -> bytes:
         out += struct.pack("<H", len(fr["props"]))
         for t, pl in fr["props"]:
             out += struct.pack("<H", t); out += pl
+    out += b"\x00" * ast.get("tailPad", 0)
     return bytes(out)
 
 
@@ -258,12 +264,15 @@ def ani_to_text(ast) -> str:
         for bt, bb in fr["boxes"]:
             vals = " ".join(str(v) for v in struct.unpack("<6i", bb))
             L.append(f"  box {bt} {vals}")
+    if ast.get("tailPad"):                          # 末尾补齐到 4 字节的零字节数
+        L.append(f"pad {ast['tailPad']}")
     return "\n".join(L) + "\n"
 
 
 def text_to_ani(text: str):
     resources, gparams, frames = [], [], []
     cur = None
+    tail_pad = 0
     for raw_line in text.split("\n"):
         line = raw_line.strip()
         if not line or line == "#pvf ani" or line.startswith("frames "):
@@ -284,10 +293,15 @@ def text_to_ani(text: str):
             cur["x"] = int(parts[1]); cur["y"] = int(parts[2])
         elif kw == "box":
             cur["boxes"].append((int(parts[1]), struct.pack("<6i", *(int(v) for v in parts[2:8]))))
+        elif kw == "pad":
+            tail_pad = int(parts[1])
         else:
             cur["props"].append(_parse_prop(parts))
-    return {"framesCount": len(frames), "resources": resources,
-            "gparams": gparams, "frames": frames}
+    ast = {"framesCount": len(frames), "resources": resources,
+           "gparams": gparams, "frames": frames}
+    if tail_pad:
+        ast["tailPad"] = tail_pad
+    return ast
 
 
 def to_text(content: bytes):

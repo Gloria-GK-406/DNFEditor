@@ -74,15 +74,18 @@ frame
 sound/preload/setflag/flip/loopstart/loopend/clip`)；未知 type 回退为
 `prop <type> <hex>`。路径/声音字节按 latin-1 放进反引号并转义。
 
-## 覆盖范围（重要）
+## 覆盖范围
 
-`is_ani()` 用"解析→再序列化==原字节"自检。目前约 **99.7%** 的 `.ani` 自检通过、可完整
-文本往返(40.4 万个中仅约 1200 仍失败)；剩余结构变体主要集中在
-`passiveobject/script_sqr_nut_qq506807329`，正按 TDD 逐个攻克(见 `tests/fixtures/ani/`
-+ `tests/test_ani_fixtures.py`)。**自检不通过者一律保持二进制原样打包，不会损坏。**
+`is_ani()` 用"解析→再序列化==原字节"自检。台服 40.4 万个 `.ani` 中，**所有非空文件
+(404504 个)均 100% 自检通过、可完整文本往返**；仅 57 个 0~3 字节的空/过短文件无法成为
+`.ani`(本就不需文本化，作为二进制照常打包)。回归由 `tests/fixtures/ani/` 真实样本 +
+`tests/test_ani_fixtures.py` 守护。**万一遇到自检不通过的文件，一律保持二进制原样打包，
+不会损坏。**
 
-> 覆盖率演进：基础 front-box 布局 84.3% → `imgId==0xFFFF` 无图像哨兵帧 96.7%
-> → 全局参数非 LOOP/SHADOW 读 int16 98.0% → SPECTRUM(18) 全局 payload 15 字节后 99.7%。
+> 覆盖率演进(全程 TDD 红绿，每步全量实测)：
+> 基础 front-box 布局 84.3% → `imgId==0xFFFF` 无图像哨兵帧 96.7%
+> → 全局参数非 LOOP/SHADOW 读 int16 98.0% → SPECTRUM(18) 全局 payload 15 字节 99.7%
+> → 容忍 1~3 字节尾部补齐(tailPad) **100%(非空)**。
 
 > 因此对 `.ani` 而言，文本化是"能无损就转，不能就留二进制"。两种文件都能正常打包回
 > 可被游戏加载的 PVF。

@@ -20,7 +20,7 @@ PVF 内部文件**按内容而非后缀**识别(见各解析器的 `is_*` 自检
 | `.pvf` | 容器 | `container` | — (解包成 `data/`) |
 | `.equ .act .stk .key .ai .aic .atk .als .apd .ptl .chr .god .skl ...` | 标签脚本(头 `b0 d0`) | `script` | ✅ 完整往返 |
 | `.lst` | 多为标签脚本；`n_string.lst` 例外，保持二进制 | `script` | ✅ / 保留 |
-| `.ani` | 动画 | `ani` | ✅ 约 84% 可往返，其余保留二进制 |
+| `.ani` | 动画 | `ani` | ✅ 非空文件 100% 可往返(空/过短文件保留二进制) |
 | `stringtable.bin` | 字符串表(索引权威) | `script.StringTable` | ❌ 始终保留二进制 |
 | `.img .ogg .wav ...` | 资源(不在 Script.pvf 内) | — | — |
 
