@@ -35,6 +35,11 @@ _FIXED = {0: 1, 1: 1, 10: 1, 3: 2, 13: 2, 24: 2,
           8: 4, 9: 4, 12: 4, 23: 4, 26: 4, 7: 8, 27: 8, 17: 0, 25: 0}
 _ZERO = {2, 4, 5, 6, 14, 15, 18, 19, 20, 21, 22, 28}
 
+# 全局参数 payload 字节数。参考实现只定义了 LOOP/SHADOW(int8)；其余为台服实测：
+# SPECTRUM(18)=15 字节，其它类型(如 COORD/OPERATION)默认 int16(2)。
+_GP_SIZE = {0: 1, 1: 1, 18: 15}
+_GP_DEFAULT = 2
+
 
 class _R:
     __slots__ = ("b", "p")
@@ -87,8 +92,7 @@ def parse_ani(content: bytes):
         gp = []
         for _ in range(r.u16()):
             t = r.u16()
-            # 全局参数：LOOP/SHADOW 为 int8，其余类型为 int16(参考实现仅读了前者)
-            gp.append((t, r.raw(1) if t in (0, 1) else r.raw(2)))
+            gp.append((t, r.raw(_GP_SIZE.get(t, _GP_DEFAULT))))
         frames = []
         for _ in range(frames_count):
             boxes = []
