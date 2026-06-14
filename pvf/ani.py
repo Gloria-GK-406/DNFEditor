@@ -5,13 +5,13 @@
   u16 resourceCount
   resourceCount × [i32 len + ascii(len)]        # .img 资源路径
   u16 globalParamCount
-  globalParamCount × [u16 type + payload]        # 仅 LOOP(0)/SHADOW(1)，各 1 字节
+  globalParamCount × [u16 type + payload]        # LOOP(0)/SHADOW(1)=int8，其余=int16
   framesCount × Frame
 Frame:
   u16 boxCount
   boxCount × [u16 type(14=damage/15=attack) + 6×i32]
-  u16 imgId
-  u16 imgParam
+  u16 imgId                                       # 0xFFFF=无图像哨兵帧
+  u16 imgParam                                    # 仅 imgId!=0xFFFF 时存在
   i32 x
   i32 y
   u16 propertyCount
@@ -87,7 +87,8 @@ def parse_ani(content: bytes):
         gp = []
         for _ in range(r.u16()):
             t = r.u16()
-            gp.append((t, r.raw(1) if t in (0, 1) else b""))
+            # 全局参数：LOOP/SHADOW 为 int8，其余类型为 int16(参考实现仅读了前者)
+            gp.append((t, r.raw(1) if t in (0, 1) else r.raw(2)))
         frames = []
         for _ in range(frames_count):
             boxes = []

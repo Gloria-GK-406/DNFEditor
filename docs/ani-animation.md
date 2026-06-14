@@ -11,7 +11,7 @@ u16 framesCount
 u16 resourceCount
 resourceCount × [ i32 len + ascii(len) ]      # .img 资源路径
 u16 globalParamCount
-globalParamCount × [ u16 type + payload ]      # 仅 LOOP(0)/SHADOW(1)，各 1 字节
+globalParamCount × [ u16 type + payload ]      # LOOP(0)/SHADOW(1)=int8(1)，其余类型=int16(2)
 framesCount × Frame
 ```
 
@@ -76,13 +76,13 @@ sound/preload/setflag/flip/loopstart/loopend/clip`)；未知 type 回退为
 
 ## 覆盖范围（重要）
 
-`is_ani()` 用"解析→再序列化==原字节"自检。目前约 **96.7%** 的 `.ani` 自检通过、可完整
-文本往返(40.4 万个中约 1.3 万仍失败)；剩余结构变体集中在 `equipment/character`、
-`monster/newmonsters`、`passiveobject/script_*`、`common/damagefont` 等，正按 TDD 逐个
-攻克(见 `tests/fixtures/ani/` + `tests/test_ani_fixtures.py`)。**自检不通过者一律保持
-二进制原样打包，不会损坏。**
+`is_ani()` 用"解析→再序列化==原字节"自检。目前约 **98.0%** 的 `.ani` 自检通过、可完整
+文本往返(40.4 万个中约 7800 仍失败)；剩余结构变体主要集中在 `equipment/character`，正按
+TDD 逐个攻克(见 `tests/fixtures/ani/` + `tests/test_ani_fixtures.py`)。**自检不通过者一律
+保持二进制原样打包，不会损坏。**
 
-> 覆盖率演进：基础 front-box 布局 84.3% → 处理 `imgId==0xFFFF` 无图像哨兵帧后 96.7%。
+> 覆盖率演进：基础 front-box 布局 84.3% → `imgId==0xFFFF` 无图像哨兵帧 96.7%
+> → 全局参数非 LOOP/SHADOW 读 int16 后 98.0%。
 
 > 因此对 `.ani` 而言，文本化是"能无损就转，不能就留二进制"。两种文件都能正常打包回
 > 可被游戏加载的 PVF。
