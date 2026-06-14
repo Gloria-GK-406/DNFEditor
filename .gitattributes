@@ -1,0 +1,5 @@
+# 统一文本文件以 LF 存库，避免跨平台换行噪音
+* text=auto eol=lf
+*.png binary
+*.pvf binary
+*.bin binary

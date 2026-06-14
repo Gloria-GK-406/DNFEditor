@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dnf-pvf"
+version = "0.1.0"
+description = "DNF(台服) PVF 解包/打包，标签脚本与动画的二进制<->明文往返工具"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+    "numpy>=1.20",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=7.0"]
+
+[project.scripts]
+pvf-unpack = "pvf.cli.unpack:main"
+pvf-pack = "pvf.cli.pack:main"
+pvf-decompile = "pvf.cli.decompile:main"
+pvf-compile = "pvf.cli.compile:main"
+
+[tool.setuptools.packages.find]
+include = ["pvf*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = [
+    "integration: 需要真实 Script.pvf / data/ 的端到端测试(默认环境可能缺失)",
+]

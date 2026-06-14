@@ -1,0 +1,20 @@
+# 大文件 / 工作产物，暂不纳入版本控制
+/data/
+/data.manifest.json
+*.pvf
+/tmp_*/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# 编辑器
+.vscode/
+.idea/
