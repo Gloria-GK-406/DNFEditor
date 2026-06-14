@@ -75,9 +75,9 @@ def _read_prop_payload(r: _R, t: int) -> bytes:
 def parse_ani(content: bytes):
     """解析为 AST；非法/解析不尽则返回 None。
 
-    帧结构(实测台服)：imgId u16 + imgParam u16 + x i32 + y i32
-    + propCount u16 + props + boxCount u16 + boxes[type u16 + 6×i32]
-    （判定框在帧尾，而非参考实现所述帧首）。
+    帧结构(与参考实现一致)：boxCount u16 + boxes[type u16 + 6×i32]
+    + imgId u16 + imgParam u16 + x i32 + y i32 + propCount u16 + props。
+    特例：imgId==0xFFFF 是"无图像"哨兵帧，此时**不带 imgParam 字段**(AST 中记为 None)。
     """
     try:
         r = _R(content)
@@ -95,7 +95,8 @@ def parse_ani(content: bytes):
                 bt = r.u16()
                 boxes.append((bt, r.raw(24)))
             img_id = r.u16()
-            img_param = r.u16()
+            # imgId==0xFFFF 是"无图像"哨兵帧，不带 imgParam 字段
+            img_param = None if img_id == 0xFFFF else r.u16()
             x = r.i32()
             y = r.i32()
             props = []
@@ -126,7 +127,8 @@ def serialize_ani(ast) -> bytes:
         for bt, bb in fr["boxes"]:
             out += struct.pack("<H", bt); out += bb
         out += struct.pack("<H", fr["imgId"])
-        out += struct.pack("<H", fr["imgParam"])
+        if fr["imgId"] != 0xFFFF:
+            out += struct.pack("<H", fr["imgParam"])
         out += struct.pack("<i", fr["x"])
         out += struct.pack("<i", fr["y"])
         out += struct.pack("<H", len(fr["props"]))
@@ -241,7 +243,10 @@ def ani_to_text(ast) -> str:
         L.append(f"gp {t} {pl.hex()}")
     for fr in ast["frames"]:
         L.append("frame")
-        L.append(f"  img {fr['imgId']} {fr['imgParam']}")
+        if fr["imgParam"] is None:                 # 无图像哨兵帧
+            L.append(f"  img {fr['imgId']}")
+        else:
+            L.append(f"  img {fr['imgId']} {fr['imgParam']}")
         L.append(f"  pos {fr['x']} {fr['y']}")
         for t, pl in fr["props"]:
             L.append("  " + _render_prop(t, pl))
@@ -268,7 +273,8 @@ def text_to_ani(text: str):
             cur = {"imgId": 0, "imgParam": 0, "x": 0, "y": 0, "props": [], "boxes": []}
             frames.append(cur)
         elif kw == "img":
-            cur["imgId"] = int(parts[1]); cur["imgParam"] = int(parts[2])
+            cur["imgId"] = int(parts[1])
+            cur["imgParam"] = int(parts[2]) if len(parts) > 2 else None
         elif kw == "pos":
             cur["x"] = int(parts[1]); cur["y"] = int(parts[2])
         elif kw == "box":
