@@ -24,6 +24,13 @@ python -m pvf.cli.pack      data Script_new.pvf     # 4. 打包成可加载的 P
 
 装好后也可用控制台命令：`pvf-unpack` / `pvf-decompile` / `pvf-compile` / `pvf-pack`。
 
+**根目录便捷脚本**（最常用的解包/打包，固定走 `data/` 与 `output/`）：
+
+```
+python unpack.py <Script.pvf>      # 删除现有 data/，把 PVF 解包到 data/
+python pack.py   [输出文件名]       # 把 data/ 打包到 output/(默认 output/Script.pvf)
+```
+
 - 不做编辑时，`unpack` → `pack` 得到与原文件**逐字节一致**的 PVF。
 - 步骤 2、3 可跳过——若只想增删/替换二进制文件，直接 `unpack` 后 `pack` 即可。
 - 新增/修改的字符串按 **big5(繁体)** 编码写回 `stringtable.bin`，只向表尾追加，已有

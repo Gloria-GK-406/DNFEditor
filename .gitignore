@@ -1,6 +1,7 @@
 # 大文件 / 工作产物，暂不纳入版本控制
 /data/
 /data.manifest.json
+/output/
 *.pvf
 /tmp_*/
 *.log
