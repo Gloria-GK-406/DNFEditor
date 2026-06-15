@@ -105,6 +105,24 @@ def test_non_big5_bytes_use_raw_fallback():
     assert back == content
 
 
+def test_tagged_trailing_pad_roundtrips(make_stringtable):
+    """容忍末尾 1~3 个补齐到 4 字节边界的零字节(与 .ani 同款)。"""
+    st = make_stringtable(["甲", "乙"])
+    base = _tagged([(5, 0), (2, 7), (7, 1)])  # 2 + 3*5 = 17 字节
+    for pad in (1, 2, 3):
+        content = base + b"\x00" * pad
+        assert S.is_tagged(content), f"pad={pad} 应被识别为标签"
+        text = S.to_text(content, st)
+        back = S.to_binary(text, S.StringTable(st.to_bytes()), append=True)
+        assert back == content, f"pad={pad} 未字节往返"
+
+
+def test_tagged_nonzero_trailing_rejected():
+    base = _tagged([(2, 7)])           # 2 + 5 = 7 字节
+    assert not S.is_tagged(base + b"\x01")      # 尾部非零 -> 不是标签
+    assert not S.is_tagged(base + b"\x00\x00\x00\x00")  # 4 个补齐字节(>3) -> 不容忍
+
+
 def _build_raw_st(raws):
     """直接拼出含任意字节串的 stringtable.bin。"""
     count = len(raws)

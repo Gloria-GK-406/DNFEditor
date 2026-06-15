@@ -98,11 +98,15 @@ class StringTable:
 # ---------------- 二进制 <-> 单元 ----------------
 
 def parse_units(content: bytes):
-    """返回 (header2, [(type, value_uint32), ...])；非标签格式返回 None。"""
-    if len(content) < 2 or (len(content) - 2) % 5 != 0:
+    """返回 (header2, [(type, value_uint32), ...])；非标签格式返回 None。
+
+    容忍末尾 1~3 个补齐到 4 字节边界的零字节(与 .ani 同款；这些字节不计入单元)。
+    """
+    if len(content) < 2 or content[:2] != HEADER:
         return None
-    if content[:2] != HEADER:
-        return None
+    rem = (len(content) - 2) % 5
+    if rem and (rem > 3 or any(content[len(content) - rem:])):
+        return None                 # 仅容忍 1~3 个零补齐字节
     n = (len(content) - 2) // 5
     units = []
     for i in range(n):
@@ -313,9 +317,17 @@ def to_text(content: bytes, st) -> str:
     parsed = parse_units(content)
     if parsed is None:
         return None
-    return units_to_text(parsed[0], parsed[1], st)
+    text = units_to_text(parsed[0], parsed[1], st)
+    pad = (len(content) - 2) % 5            # 末尾补齐零字节数(0~3)
+    if pad:
+        text = "#pad %d\n" % pad + text
+    return text
 
 
 def to_binary(text: str, st, append: bool = False) -> bytes:
+    pad = 0
+    if text.startswith("#pad "):
+        line, _, text = text.partition("\n")
+        pad = int(line[len("#pad "):])
     header2, units = text_to_units(text, st, append)
-    return build_units(header2, units)
+    return build_units(header2, units) + b"\x00" * pad
